@@ -89,6 +89,13 @@ option(LIBCXXABI_ENABLE_ATOMIC_LIBCALLS
    (iOS before 7.0). Every image in a process must bind to this one copy, so that
    the locks guarding a memory location are the same whichever image touches it." OFF)
 
+set(LIBCXXABI_PROCESS_WIDE_SOURCES "" CACHE STRING
+  "C sources of calls an old Apple release lacks whose state every image in a process shares, such as os_unfair_lock
+   before iOS 10, built into the shared library with default visibility and re-exported by libc++, so that every image
+   binds to this one copy.")
+set(LIBCXXABI_PROCESS_WIDE_EXPORTS "" CACHE FILEPATH
+  "The exported symbol list naming what LIBCXXABI_PROCESS_WIDE_SOURCES define.")
+
 option(LIBCXXABI_ENABLE_NEW_DELETE_DEFINITIONS
   "Build libc++abi with definitions for operator new/delete. These are normally
    defined in libc++abi, but it is also possible to define them in libc++, in

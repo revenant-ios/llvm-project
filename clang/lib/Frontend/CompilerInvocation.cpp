@@ -4041,10 +4041,6 @@ void CompilerInvocationBase::GenerateLangArgs(const LangOptions &Opts,
 #include "clang/Driver/Options.inc"
 #undef LANG_OPTION_WITH_MARSHALLING
 
-  if (!Opts.ApplicationAvailabilityFloor.empty())
-    GenerateArg(Consumer, OPT_fapplication_availability_floor_EQ,
-                Opts.ApplicationAvailabilityFloor.getAsString());
-
   if (Opts.NeededByPCHOrCompilationUsesPCH)
     GenerateArg(Consumer, OPT_fmodule_related_to_pch);
 
@@ -4920,13 +4916,6 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   Opts.NoSanitizeFiles.insert(Opts.NoSanitizeFiles.end(),
                               systemIgnorelists.begin(),
                               systemIgnorelists.end());
-
-  if (const Arg *A =
-          Args.getLastArg(OPT_fapplication_availability_floor_EQ)) {
-    if (Opts.ApplicationAvailabilityFloor.tryParse(A->getValue()))
-      Diags.Report(diag::err_drv_invalid_value)
-          << A->getAsString(Args) << A->getValue();
-  }
 
   if (Arg *A = Args.getLastArg(OPT_fclang_abi_compat_EQ)) {
     Opts.setClangABICompat(LangOptions::ClangABI::Latest);

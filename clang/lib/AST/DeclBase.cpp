@@ -757,21 +757,6 @@ CheckAvailability(ASTContext &Context, const AvailabilityAttr *A,
   return AR_Available;
 }
 
-/// The application availability floor, if it applies to \p D: it covers the
-/// declarations outside system headers. A system declaration that is declared
-/// again outside them stays a system declaration.
-static VersionTuple getAvailabilityFloor(const Decl *D) {
-  const ASTContext &Context = D->getASTContext();
-  VersionTuple Floor = Context.getLangOpts().ApplicationAvailabilityFloor;
-  if (Floor.empty())
-    return Floor;
-  const SourceManager &SM = Context.getSourceManager();
-  for (const Decl *Redecl : D->redecls())
-    if (SM.isInSystemHeader(Redecl->getLocation()))
-      return VersionTuple();
-  return Floor;
-}
-
 AvailabilityResult Decl::getAvailability(std::string *Message,
                                          VersionTuple EnclosingVersion,
                                          StringRef *RealizedPlatform) const {
@@ -804,7 +789,7 @@ AvailabilityResult Decl::getAvailability(std::string *Message,
       Availability = Availability->getEffectiveAttr();
       AvailabilityResult AR =
           CheckAvailability(getASTContext(), Availability, Message,
-                            EnclosingVersion, getAvailabilityFloor(this));
+                            EnclosingVersion);
 
       if (AR == AR_Unavailable) {
         if (RealizedPlatform)

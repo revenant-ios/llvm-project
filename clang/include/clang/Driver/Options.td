@@ -3845,13 +3845,6 @@ defm objc_exceptions : BoolFOption<"objc-exceptions",
   PosFlag<SetTrue, [], [ClangOption, CC1Option],
           "Enable Objective-C exceptions">,
   NegFlag<SetFalse>>;
-def fapplication_availability_floor_EQ
-    : Joined<["-"], "fapplication-availability-floor=">,
-      Group<f_Group>,
-      Visibility<[ClangOption, CC1Option]>,
-      MetaVarName<"<version>">,
-      HelpText<"Check availability of declarations outside system headers "
-               "against <version> when it is newer than the deployment target">;
 defm application_extension : BoolFOption<"application-extension",
   LangOpts<"AppExt">, DefaultFalse,
   PosFlag<SetTrue, [], [ClangOption, CC1Option],

@@ -104,6 +104,12 @@ public:
     } else if (Triple.isXROS())
       this->TLSSupported = true;
 
+    // The releases above are the ones whose dyld implements __thread_vars.
+    // Emulated TLS keeps its storage behind pthread keys instead, which every
+    // Darwin release has, so it does not depend on the loader at all.
+    if (Opts.EmulatedTLS && !Triple.isDriverKit())
+      this->TLSSupported = true;
+
     this->MCountName = "\01mcount";
   }
 

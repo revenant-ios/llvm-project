@@ -2879,7 +2879,11 @@ static void emitGlobalDtorWithCXAAtExit(CodeGenFunction &CGF,
   const char *Name = "__cxa_atexit";
   if (TLS) {
     const llvm::Triple &T = CGF.getTarget().getTriple();
-    Name = T.isOSDarwin() ?  "_tlv_atexit" : "__cxa_thread_atexit";
+    // _tlv_atexit registers with dyld's native TLV storage; emulated TLS has
+    // none, and older Darwin releases ship _tlv_atexit as an empty stub.
+    Name = T.isOSDarwin() && !CGF.CGM.getCodeGenOpts().EmulatedTLS
+               ? "_tlv_atexit"
+               : "__cxa_thread_atexit";
   }
 
   // We're assuming that the destructor function is something we can

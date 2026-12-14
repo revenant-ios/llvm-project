@@ -53,6 +53,12 @@ if (APPLE AND LIBCXXABI_ENABLE_EMULATED_TLS)
   )
 endif()
 
+if (APPLE AND LIBCXXABI_ENABLE_ATOMIC_LIBCALLS)
+  set(LIBCXXABI_ATOMIC_LIBCALLS_SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/../../compiler-rt/lib/builtins/atomic.c)
+  set_source_files_properties(${LIBCXXABI_ATOMIC_LIBCALLS_SOURCE} PROPERTIES COMPILE_OPTIONS -fvisibility=default)
+  list(APPEND LIBCXXABI_SOURCES ${LIBCXXABI_ATOMIC_LIBCALLS_SOURCE})
+endif()
+
 set(LIBCXXABI_HEADERS
   ../include/cxxabi.h
 )
@@ -262,6 +268,10 @@ reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/std-misc.exp")
 
 if (APPLE AND LIBCXXABI_ENABLE_EMULATED_TLS)
   reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/emulated-tls.exp")
+endif()
+
+if (APPLE AND LIBCXXABI_ENABLE_ATOMIC_LIBCALLS)
+  reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/atomic-libcalls.exp")
 endif()
 
 if (LIBCXXABI_ENABLE_NEW_DELETE_DEFINITIONS)

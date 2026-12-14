@@ -7612,6 +7612,7 @@ def target_sdk_version_EQ : Joined<["-"], "target-sdk-version=">,
   HelpText<"The version of target SDK used for compilation">;
 def mavailability_target_version_EQ
     : Joined<["-"], "mavailability-target-version=">,
+      Visibility<[ClangOption, CC1Option]>,
       HelpText<"The OS version that availability checks and the OS version "
                "macros use instead of the deployment target; code generation "
                "keeps the deployment target">;

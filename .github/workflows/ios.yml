@@ -1,0 +1,120 @@
+name: iOS toolchain
+
+on:
+  push:
+    branches: ["patched/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  SDK_URL: https://github.com/xybp888/iOS-SDKs/releases/download/iOS26.2-SDKs/iPhoneOS26.2.sdk.zip
+  SDK_SHA256: 581b16f4f8902355364bd20f84cd46eb055b131c9b8cc2c7d6d229e36fd5067f
+  SDK_VERSION: "26.2"
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Tools
+        run: brew install ninja
+
+      - name: iPhoneOS SDK
+        run: |
+          mkdir -p "$RUNNER_TEMP/sdk"
+          curl -fsSL -o "$RUNNER_TEMP/sdk.zip" "$SDK_URL"
+          echo "$SDK_SHA256  $RUNNER_TEMP/sdk.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP/sdk"
+          SYSROOT=$(find "$RUNNER_TEMP/sdk" -maxdepth 2 -type d -name "iPhoneOS*.sdk" | head -1)
+          test -f "$SYSROOT/SDKSettings.json"
+          echo "SYSROOT=$SYSROOT" >> "$GITHUB_ENV"
+          rm "$RUNNER_TEMP/sdk.zip"
+
+      - name: Configure LLVM and clang
+        run: |
+          echo "INSTALL=$RUNNER_TEMP/install" >> "$GITHUB_ENV"
+          cmake -G Ninja -S llvm -B "$RUNNER_TEMP/build-clang" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/install" \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 \
+            -DLLVM_ENABLE_PROJECTS=clang \
+            -DLLVM_TARGETS_TO_BUILD="ARM;AArch64" \
+            -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_UTILS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF \
+            -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_DOCS=OFF -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF \
+            -DLLVM_ENABLE_ASSERTIONS=OFF -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF \
+            -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_TERMINFO=OFF \
+            -DCLANG_ENABLE_STATIC_ANALYZER=OFF -DCLANG_ENABLE_OBJC_REWRITER=OFF \
+            -DLLVM_PARALLEL_LINK_JOBS=1 \
+            -DLLVM_BUILD_LLVM_DYLIB=ON -DLLVM_LINK_LLVM_DYLIB=ON \
+            -DLLVM_DISTRIBUTION_COMPONENTS="LLVM;clang-cpp;llvm-headers;clang-headers;llvm-config;clang;clang-resource-headers;llvm-extract;llvm-split;llvm-dis;llvm-nm;llvm-objdump;LTO;llvm-libtool-darwin"
+
+      - name: Build and install LLVM and clang
+        run: cmake --build "$RUNNER_TEMP/build-clang" --target install-distribution
+
+      - name: Build and install the iOS builtins
+        run: |
+          MAJOR=$("$INSTALL/bin/llvm-config" --version | cut -d. -f1)
+          cmake -G Ninja -S compiler-rt -B "$RUNNER_TEMP/build-builtins" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=$(xcrun -f ld)" \
+            -DCMAKE_C_COMPILER="$INSTALL/bin/clang" -DCMAKE_CXX_COMPILER="$INSTALL/bin/clang++" -DCMAKE_ASM_COMPILER="$INSTALL/bin/clang" \
+            -DLLVM_CMAKE_DIR="$RUNNER_TEMP/build-clang/lib/cmake/llvm" \
+            -DCOMPILER_RT_INSTALL_PATH="$INSTALL/lib/clang/$MAJOR" \
+            -DCOMPILER_RT_BUILD_BUILTINS=ON -DCOMPILER_RT_BUILD_CRT=OFF -DCOMPILER_RT_BUILD_SANITIZERS=OFF \
+            -DCOMPILER_RT_BUILD_XRAY=OFF -DCOMPILER_RT_BUILD_LIBFUZZER=OFF -DCOMPILER_RT_BUILD_PROFILE=OFF \
+            -DCOMPILER_RT_BUILD_MEMPROF=OFF -DCOMPILER_RT_BUILD_ORC=OFF -DCOMPILER_RT_BUILD_CTX_PROFILE=OFF \
+            -DCOMPILER_RT_INCLUDE_TESTS=OFF \
+            -DCOMPILER_RT_ENABLE_IOS=ON -DCOMPILER_RT_ENABLE_WATCHOS=OFF -DCOMPILER_RT_ENABLE_TVOS=OFF \
+            -DCOMPILER_RT_ENABLE_XROS=OFF \
+            -DDARWIN_iphoneos_CACHED_SYSROOT="$SYSROOT" \
+            -DDARWIN_iphonesimulator_OVERRIDE_SDK_VERSION="$SDK_VERSION" \
+            -DDARWIN_ios_BUILTIN_ARCHS="armv7;armv7s;arm64" -DDARWIN_osx_BUILTIN_ARCHS=arm64
+          cmake --build "$RUNNER_TEMP/build-builtins"
+          cmake --install "$RUNNER_TEMP/build-builtins"
+          for project in llvm clang compiler-rt; do
+            mkdir -p "$INSTALL/licenses/$project"
+            cp "$project/LICENSE.TXT" "$INSTALL/licenses/$project/LICENSE.TXT"
+          done
+
+      - name: Check
+        run: |
+          MAJOR=$("$INSTALL/bin/llvm-config" --version | cut -d. -f1)
+          ARCHIVE="$INSTALL/lib/clang/$MAJOR/lib/darwin/libclang_rt.ios.a"
+          ARCHS=$(xcrun lipo -archs "$ARCHIVE")
+          for arch in armv7 armv7s arm64; do
+            case " $ARCHS " in *" $arch "*) ;; *) echo "the iOS builtins have no $arch slice: $ARCHS"; exit 1 ;; esac
+          done
+          if xcrun nm -g "$ARCHIVE" | grep -q ___emutls_get_address; then
+            echo "the iOS builtins carry emutls, which hands every image its own copy"; exit 1
+          fi
+          for file in lib/libLTO.dylib lib/libLLVM.dylib lib/libclang-cpp.dylib bin/llvm-libtool-darwin bin/llvm-nm bin/llvm-extract bin/llvm-split bin/llvm-dis include/llvm/Config/llvm-config.h include/clang/Basic/LLVM.h; do
+            test -e "$INSTALL/$file" || { echo "the install has no $file"; exit 1; }
+          done
+          cd "$RUNNER_TEMP"
+          printf '_Thread_local int probe;\n' > tls.c
+          "$INSTALL/bin/clang" -target armv7-apple-ios6.0 -femulated-tls -fsyntax-only tls.c
+          printf 'struct wide { int a, b, c; };\n_Atomic(struct wide) probe;\nstruct wide read(void) { return __c11_atomic_load(&probe, 5); }\n' > atomic.c
+          "$INSTALL/bin/clang" -target armv7-apple-ios6.0 -fsyntax-only atomic.c
+          printf '__attribute__((availability(ios,introduced=15.0))) void later(void);\nvoid use(void) { later(); }\n' > floor.c
+          "$INSTALL/bin/clang" -target armv7-apple-ios6.0 -Werror=unguarded-availability -fapplication-availability-floor=15.0 -fsyntax-only floor.c
+
+      - name: Archive
+        run: |
+          NAME="llvm-${GITHUB_REF_NAME#patched/}-${GITHUB_SHA::7}-macos-arm64"
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+          tar -C "$INSTALL" -cJf "$RUNNER_TEMP/$NAME.tar.xz" .
+          (cd "$RUNNER_TEMP" && shasum -a 256 "$NAME.tar.xz" > "$NAME.tar.xz.sha256")
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$NAME" "$RUNNER_TEMP/$NAME.tar.xz" "$RUNNER_TEMP/$NAME.tar.xz.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$NAME" \
+            --notes "LLVM and clang of ${GITHUB_REF_NAME#patched/} with the commits of $GITHUB_REF_NAME, the iOS builtins for armv7, armv7s and arm64, and the LLVM and clang libraries. Built for macOS arm64."

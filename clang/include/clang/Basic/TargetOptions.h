@@ -50,6 +50,10 @@ public:
   /// If given, the version string of the linker in use.
   std::string LinkerVersion;
 
+  /// Whether thread-local variables are lowered to __emutls_get_address calls,
+  /// which need no thread-local support from the operating system's loader.
+  bool EmulatedTLS = false;
+
   /// The list of target specific features to enable or disable, as written on the command line.
   std::vector<std::string> FeaturesAsWritten;
 

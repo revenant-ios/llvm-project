@@ -5456,6 +5456,11 @@ static bool ParseTargetArgs(TargetOptions &Opts, ArgList &Args,
 #include "clang/Driver/Options.inc"
 #undef TARGET_OPTION_WITH_MARSHALLING
 
+  // The code generator owns -femulated-tls and writes it back; the target only
+  // reads it to know whether TLS needs the loader.
+  Opts.EmulatedTLS = Args.hasFlag(options::OPT_femulated_tls,
+                                  options::OPT_fno_emulated_tls, false);
+
   if (Arg *A = Args.getLastArg(options::OPT_target_sdk_version_EQ)) {
     llvm::VersionTuple Version;
     if (Version.tryParse(A->getValue()))

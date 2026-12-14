@@ -4736,8 +4736,9 @@ static void checkObjCMethodX86VectorTypes(Sema &SemaRef,
     AcceptedInVersion = VersionTuple(/*Major=*/10, /*Minor=*/11);
   else
     return;
-  if (SemaRef.getASTContext().getTargetInfo().getPlatformMinVersion() >=
-      AcceptedInVersion)
+  if (SemaRef.getASTContext()
+          .getTargetInfo()
+          .getAvailabilityPlatformMinVersion() >= AcceptedInVersion)
     return;
   SemaRef.Diag(Loc, diag::err_objc_method_unsupported_param_ret_type)
       << T << (Method->getReturnType()->isVectorType() ? /*return value*/ 1

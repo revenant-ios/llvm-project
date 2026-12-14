@@ -480,7 +480,8 @@ static void DoEmitAvailabilityWarning(Sema &S, AvailabilityResult K,
         (!AttrEnvironment.empty() && !TargetEnvironment.empty());
 
     unsigned DiagKind = getAvailabilityDiagnosticKind(
-        S.Context, S.Context.getTargetInfo().getPlatformMinVersion(),
+        S.Context,
+        S.Context.getTargetInfo().getAvailabilityPlatformMinVersion(),
         Introduced, EnvironmentMatchesOrNone);
 
     S.Diag(Loc, DiagKind) << OffendingDecl << PlatformName
@@ -490,7 +491,9 @@ static void DoEmitAvailabilityWarning(Sema &S, AvailabilityResult K,
     S.Diag(OffendingDecl->getLocation(),
            diag::note_partial_availability_specified_here)
         << OffendingDecl << PlatformName << Introduced.getAsString()
-        << S.Context.getTargetInfo().getPlatformMinVersion().getAsString()
+        << S.Context.getTargetInfo()
+               .getAvailabilityPlatformMinVersion()
+               .getAsString()
         << UseEnvironment << AttrEnvironment << TargetEnvironment;
 
     // Do not offer to silence the warning or fixits for HLSL
@@ -823,7 +826,7 @@ public:
   DiagnoseUnguardedAvailability(Sema &SemaRef, Decl *Ctx)
       : SemaRef(SemaRef), Ctx(Ctx) {
     AvailabilityStack.push_back(
-        SemaRef.Context.getTargetInfo().getPlatformMinVersion());
+        SemaRef.Context.getTargetInfo().getAvailabilityPlatformMinVersion());
   }
 
   bool TraverseStmt(Stmt *S) override {
@@ -919,8 +922,8 @@ void DiagnoseUnguardedAvailability::DiagnoseDeclAvailability(
 
     unsigned DiagKind = getAvailabilityDiagnosticKind(
         SemaRef.Context,
-        SemaRef.Context.getTargetInfo().getPlatformMinVersion(), Introduced,
-        EnvironmentMatchesOrNone);
+        SemaRef.Context.getTargetInfo().getAvailabilityPlatformMinVersion(),
+        Introduced, EnvironmentMatchesOrNone);
 
     SemaRef.Diag(Range.getBegin(), DiagKind)
         << Range << D << PlatformName << Introduced.getAsString()
@@ -929,7 +932,9 @@ void DiagnoseUnguardedAvailability::DiagnoseDeclAvailability(
     SemaRef.Diag(OffendingDecl->getLocation(),
                  diag::note_partial_availability_specified_here)
         << OffendingDecl << PlatformName << Introduced.getAsString()
-        << SemaRef.Context.getTargetInfo().getPlatformMinVersion().getAsString()
+        << SemaRef.Context.getTargetInfo()
+               .getAvailabilityPlatformMinVersion()
+               .getAsString()
         << UseEnvironment << AttrEnvironment << TargetEnvironment;
 
     // Do not offer to silence the warning or fixits for HLSL

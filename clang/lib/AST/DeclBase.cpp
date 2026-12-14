@@ -656,7 +656,8 @@ CheckAvailability(ASTContext &Context, const AvailabilityAttr *A,
                   std::string *Message, VersionTuple EnclosingVersion,
                   VersionTuple IntroducedFloor = VersionTuple()) {
   if (EnclosingVersion.empty())
-    EnclosingVersion = Context.getTargetInfo().getPlatformMinVersion();
+    EnclosingVersion =
+        Context.getTargetInfo().getAvailabilityPlatformMinVersion();
 
   if (EnclosingVersion.empty())
     return AR_Available;

@@ -63,7 +63,8 @@ void getAppleMachODefines(MacroBuilder &Builder, const LangOptions &Opts,
 
 void getDarwinDefines(MacroBuilder &Builder, const LangOptions &Opts,
                       const llvm::Triple &Triple, StringRef &PlatformName,
-                      VersionTuple &PlatformMinVersion) {
+                      VersionTuple &PlatformMinVersion,
+                      const VersionTuple &AvailabilityVersion) {
   getAppleMachODefines(Builder, Opts, Triple);
 
   // Darwin's libc doesn't have threads.h
@@ -89,29 +90,31 @@ void getDarwinDefines(MacroBuilder &Builder, const LangOptions &Opts,
     return;
   }
 
-  assert(OsVersion < VersionTuple(100) && "Invalid version!");
+  VersionTuple MacroVersion =
+      AvailabilityVersion.empty() ? OsVersion : AvailabilityVersion;
+  assert(MacroVersion < VersionTuple(100) && "Invalid version!");
   char Str[7];
-  if (Triple.isMacOSX() && OsVersion < VersionTuple(10, 10)) {
-    Str[0] = '0' + (OsVersion.getMajor() / 10);
-    Str[1] = '0' + (OsVersion.getMajor() % 10);
-    Str[2] = '0' + std::min(OsVersion.getMinor().value_or(0), 9U);
-    Str[3] = '0' + std::min(OsVersion.getSubminor().value_or(0), 9U);
+  if (Triple.isMacOSX() && MacroVersion < VersionTuple(10, 10)) {
+    Str[0] = '0' + (MacroVersion.getMajor() / 10);
+    Str[1] = '0' + (MacroVersion.getMajor() % 10);
+    Str[2] = '0' + std::min(MacroVersion.getMinor().value_or(0), 9U);
+    Str[3] = '0' + std::min(MacroVersion.getSubminor().value_or(0), 9U);
     Str[4] = '\0';
-  } else if (!Triple.isMacOSX() && OsVersion.getMajor() < 10) {
-    Str[0] = '0' + OsVersion.getMajor();
-    Str[1] = '0' + (OsVersion.getMinor().value_or(0) / 10);
-    Str[2] = '0' + (OsVersion.getMinor().value_or(0) % 10);
-    Str[3] = '0' + (OsVersion.getSubminor().value_or(0) / 10);
-    Str[4] = '0' + (OsVersion.getSubminor().value_or(0) % 10);
+  } else if (!Triple.isMacOSX() && MacroVersion.getMajor() < 10) {
+    Str[0] = '0' + MacroVersion.getMajor();
+    Str[1] = '0' + (MacroVersion.getMinor().value_or(0) / 10);
+    Str[2] = '0' + (MacroVersion.getMinor().value_or(0) % 10);
+    Str[3] = '0' + (MacroVersion.getSubminor().value_or(0) / 10);
+    Str[4] = '0' + (MacroVersion.getSubminor().value_or(0) % 10);
     Str[5] = '\0';
   } else {
     // Handle versions >= 10.
-    Str[0] = '0' + (OsVersion.getMajor() / 10);
-    Str[1] = '0' + (OsVersion.getMajor() % 10);
-    Str[2] = '0' + (OsVersion.getMinor().value_or(0) / 10);
-    Str[3] = '0' + (OsVersion.getMinor().value_or(0) % 10);
-    Str[4] = '0' + (OsVersion.getSubminor().value_or(0) / 10);
-    Str[5] = '0' + (OsVersion.getSubminor().value_or(0) % 10);
+    Str[0] = '0' + (MacroVersion.getMajor() / 10);
+    Str[1] = '0' + (MacroVersion.getMajor() % 10);
+    Str[2] = '0' + (MacroVersion.getMinor().value_or(0) / 10);
+    Str[3] = '0' + (MacroVersion.getMinor().value_or(0) % 10);
+    Str[4] = '0' + (MacroVersion.getSubminor().value_or(0) / 10);
+    Str[5] = '0' + (MacroVersion.getSubminor().value_or(0) % 10);
     Str[6] = '\0';
   }
 

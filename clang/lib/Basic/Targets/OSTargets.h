@@ -39,7 +39,8 @@ void getAppleMachODefines(MacroBuilder &Builder, const LangOptions &Opts,
 
 void getDarwinDefines(MacroBuilder &Builder, const LangOptions &Opts,
                       const llvm::Triple &Triple, StringRef &PlatformName,
-                      VersionTuple &PlatformMinVersion);
+                      VersionTuple &PlatformMinVersion,
+                      const VersionTuple &AvailabilityVersion);
 
 template <typename Target>
 class LLVM_LIBRARY_VISIBILITY AppleMachOTargetInfo
@@ -71,7 +72,8 @@ protected:
   void getOSDefines(const LangOptions &Opts, const llvm::Triple &Triple,
                     MacroBuilder &Builder) const override {
     getDarwinDefines(Builder, Opts, Triple, this->PlatformName,
-                     this->PlatformMinVersion);
+                     this->PlatformMinVersion,
+                     this->getTargetOpts().AvailabilityTargetVersion);
   }
 
 public:

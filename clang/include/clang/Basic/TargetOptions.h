@@ -114,6 +114,11 @@ public:
   ///   in clang that depend on specific version of the CUDA SDK.
   llvm::VersionTuple SDKVersion;
 
+  /// The OS version that availability checks and the OS version macros use in
+  /// place of the deployment target, if set. Code generation keeps the
+  /// deployment target.
+  llvm::VersionTuple AvailabilityTargetVersion;
+
   /// The name of the darwin target- ariant triple to compile for.
   std::string DarwinTargetVariantTriple;
 

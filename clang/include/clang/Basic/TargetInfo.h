@@ -1706,6 +1706,14 @@ public:
   /// which the program should be compiled.
   VersionTuple getPlatformMinVersion() const { return PlatformMinVersion; }
 
+  /// Retrieve the OS version that availability checks use: the availability
+  /// target version when one is set, else the minimum version of the platform.
+  VersionTuple getAvailabilityPlatformMinVersion() const {
+    if (!getTargetOpts().AvailabilityTargetVersion.empty())
+      return getTargetOpts().AvailabilityTargetVersion;
+    return PlatformMinVersion;
+  }
+
   bool isBigEndian() const { return BigEndian; }
   bool isLittleEndian() const { return !BigEndian; }
 

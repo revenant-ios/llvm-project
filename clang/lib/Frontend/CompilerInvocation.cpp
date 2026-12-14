@@ -5480,6 +5480,14 @@ static bool ParseTargetArgs(TargetOptions &Opts, ArgList &Args,
     else
       Opts.SDKVersion = Version;
   }
+  if (Arg *A = Args.getLastArg(options::OPT_mavailability_target_version_EQ)) {
+    llvm::VersionTuple Version;
+    if (Version.tryParse(A->getValue()))
+      Diags.Report(diag::err_drv_invalid_value)
+          << A->getAsString(Args) << A->getValue();
+    else
+      Opts.AvailabilityTargetVersion = Version;
+  }
   if (Arg *A =
           Args.getLastArg(options::OPT_darwin_target_variant_sdk_version_EQ)) {
     llvm::VersionTuple Version;

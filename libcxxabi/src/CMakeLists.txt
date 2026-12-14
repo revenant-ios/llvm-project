@@ -239,7 +239,7 @@ endfunction()
 function(reexport_symbols file)
   export_symbols("${file}")
   # -reexported_symbols_list is only available on Apple platforms
-  if (APPLE)
+  if (APPLE AND LIBCXXABI_REEXPORT_FROM_LIBCXX)
     target_link_libraries(cxxabi-reexports INTERFACE "-Wl,-reexported_symbols_list,${file}")
   endif()
 endfunction()

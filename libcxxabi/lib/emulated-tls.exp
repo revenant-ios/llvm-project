@@ -1,0 +1,4 @@
+# What -femulated-tls code calls on a Darwin release whose dyld has no
+# thread-local variables. One process-wide copy, so every image binds here.
+___emutls_get_address
+___cxa_thread_atexit

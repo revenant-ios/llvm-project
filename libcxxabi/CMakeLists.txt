@@ -76,6 +76,13 @@ option(LIBCXXABI_REEXPORT_FROM_LIBCXX
    for a deployment target older than the linker accepts -reexported_symbols_list
    for (iOS 4.2, macOS 10.7); clients then link libc++abi themselves." ON)
 
+option(LIBCXXABI_ENABLE_EMULATED_TLS
+  "Build compiler-rt's __emutls_get_address and __cxa_thread_atexit into the
+   shared library on Apple platforms, for code compiled with -femulated-tls for
+   a release whose dyld has no thread-local variables. Every image in a process
+   must bind to this one copy: a copy in each image hands out indices from its
+   own counter, and two images then read each other's variables." OFF)
+
 option(LIBCXXABI_ENABLE_NEW_DELETE_DEFINITIONS
   "Build libc++abi with definitions for operator new/delete. These are normally
    defined in libc++abi, but it is also possible to define them in libc++, in

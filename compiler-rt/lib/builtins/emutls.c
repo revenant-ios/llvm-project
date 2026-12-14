@@ -12,8 +12,8 @@
 
 #include "int_lib.h"
 
-#ifdef __BIONIC__
-// There are 4 pthread key cleanup rounds on Bionic. Delay emutls deallocation
+#if defined(__BIONIC__) || defined(__APPLE__)
+// There are 4 pthread key cleanup rounds on Bionic (PTHREAD_DESTRUCTOR_ITERATIONS on Darwin). Delay emutls deallocation
 // to round 2. We need to delay deallocation because:
 //  - Android versions older than M lack __cxa_thread_atexit_impl, so apps
 //    use a pthread key destructor to call C++ destructors.
@@ -374,6 +374,9 @@ emutls_get_address_array(uintptr_t index) {
   return array;
 }
 
+#ifdef __APPLE__
+__attribute__((visibility("default")))
+#endif
 void *__emutls_get_address(__emutls_control *control) {
   uintptr_t index = emutls_get_index(control);
   emutls_address_array *array = emutls_get_address_array(index--);

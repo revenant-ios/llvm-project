@@ -21,6 +21,7 @@ namespace __cxxabiv1 {
 
   using Dtor = void(*)(void*);
 
+#ifndef __APPLE__
   extern "C"
 #ifndef HAVE___CXA_THREAD_ATEXIT_IMPL
   // A weak symbol is used to detect this function's presence in the C library
@@ -28,6 +29,7 @@ namespace __cxxabiv1 {
   _LIBCXXABI_WEAK
 #endif
   int __cxa_thread_atexit_impl(Dtor, void*, void*);
+#endif
 
 #ifndef HAVE___CXA_THREAD_ATEXIT_IMPL
 
@@ -112,9 +114,16 @@ extern "C" {
 #ifdef HAVE___CXA_THREAD_ATEXIT_IMPL
     return __cxa_thread_atexit_impl(dtor, obj, dso_symbol);
 #else
+#ifdef __APPLE__
+    // Darwin's C library has no __cxa_thread_atexit_impl; with native TLS the
+    // compiler calls dyld's _tlv_atexit and never reaches this function.
+    (void)dso_symbol;
+    {
+#else
     if (__cxa_thread_atexit_impl) {
       return __cxa_thread_atexit_impl(dtor, obj, dso_symbol);
     } else {
+#endif
       // Initialize the dtors std::__libcpp_tls_key (uses __cxa_guard_*() for
       // one-time initialization and __cxa_atexit() for destruction)
       static DtorsManager manager;

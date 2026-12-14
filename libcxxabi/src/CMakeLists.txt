@@ -43,6 +43,16 @@ if (LIBCXXABI_ENABLE_THREADS AND (UNIX OR FUCHSIA) AND NOT (APPLE OR CYGWIN)
   )
 endif()
 
+if (APPLE AND LIBCXXABI_ENABLE_EMULATED_TLS)
+  if (NOT LIBCXXABI_ENABLE_THREADS)
+    message(FATAL_ERROR "LIBCXXABI_ENABLE_EMULATED_TLS keeps thread-local storage behind pthread keys and needs LIBCXXABI_ENABLE_THREADS")
+  endif()
+  list(APPEND LIBCXXABI_SOURCES
+    cxa_thread_atexit.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../compiler-rt/lib/builtins/emutls.c
+  )
+endif()
+
 set(LIBCXXABI_HEADERS
   ../include/cxxabi.h
 )
@@ -249,6 +259,10 @@ reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/cxxabiv1.exp")
 reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/fundamental-types.exp")
 reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/itanium-base.exp")
 reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/std-misc.exp")
+
+if (APPLE AND LIBCXXABI_ENABLE_EMULATED_TLS)
+  reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/emulated-tls.exp")
+endif()
 
 if (LIBCXXABI_ENABLE_NEW_DELETE_DEFINITIONS)
   reexport_symbols("${CMAKE_CURRENT_SOURCE_DIR}/../lib/new-delete.exp")

@@ -34,6 +34,7 @@
 #include "clang/Basic/ObjCRuntime.h"
 #include "clang/Basic/PartialDiagnostic.h"
 #include "clang/Basic/SourceLocation.h"
+#include "clang/Basic/SourceManager.h"
 #include "clang/Basic/TargetInfo.h"
 #include "llvm/ADT/PointerIntPair.h"
 #include "llvm/ADT/StringRef.h"
@@ -650,10 +651,10 @@ static StringRef getRealizedPlatform(const AvailabilityAttr *A,
 ///
 /// FIXME: Make these strings localizable, since they end up in
 /// diagnostics.
-static AvailabilityResult CheckAvailability(ASTContext &Context,
-                                            const AvailabilityAttr *A,
-                                            std::string *Message,
-                                            VersionTuple EnclosingVersion) {
+static AvailabilityResult
+CheckAvailability(ASTContext &Context, const AvailabilityAttr *A,
+                  std::string *Message, VersionTuple EnclosingVersion,
+                  VersionTuple IntroducedFloor = VersionTuple()) {
   if (EnclosingVersion.empty())
     EnclosingVersion = Context.getTargetInfo().getPlatformMinVersion();
 
@@ -693,7 +694,7 @@ static AvailabilityResult CheckAvailability(ASTContext &Context,
 
   // Make sure that this declaration has already been introduced.
   if (!A->getIntroduced().empty() &&
-      EnclosingVersion < A->getIntroduced()) {
+      std::max(EnclosingVersion, IntroducedFloor) < A->getIntroduced()) {
     const IdentifierInfo *IIEnv = A->getEnvironment();
     auto &Triple = Context.getTargetInfo().getTriple();
     StringRef TargetEnv = Triple.getEnvironmentName();
@@ -755,6 +756,21 @@ static AvailabilityResult CheckAvailability(ASTContext &Context,
   return AR_Available;
 }
 
+/// The application availability floor, if it applies to \p D: it covers the
+/// declarations outside system headers. A system declaration that is declared
+/// again outside them stays a system declaration.
+static VersionTuple getAvailabilityFloor(const Decl *D) {
+  const ASTContext &Context = D->getASTContext();
+  VersionTuple Floor = Context.getLangOpts().ApplicationAvailabilityFloor;
+  if (Floor.empty())
+    return Floor;
+  const SourceManager &SM = Context.getSourceManager();
+  for (const Decl *Redecl : D->redecls())
+    if (SM.isInSystemHeader(Redecl->getLocation()))
+      return VersionTuple();
+  return Floor;
+}
+
 AvailabilityResult Decl::getAvailability(std::string *Message,
                                          VersionTuple EnclosingVersion,
                                          StringRef *RealizedPlatform) const {
@@ -785,8 +801,9 @@ AvailabilityResult Decl::getAvailability(std::string *Message,
 
     if (const auto *Availability = dyn_cast<AvailabilityAttr>(A)) {
       Availability = Availability->getEffectiveAttr();
-      AvailabilityResult AR = CheckAvailability(getASTContext(), Availability,
-                                                Message, EnclosingVersion);
+      AvailabilityResult AR =
+          CheckAvailability(getASTContext(), Availability, Message,
+                            EnclosingVersion, getAvailabilityFloor(this));
 
       if (AR == AR_Unavailable) {
         if (RealizedPlatform)

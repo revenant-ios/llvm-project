@@ -7646,6 +7646,17 @@ void Clang::ConstructJob(Compilation &C, const JobAction &Job,
                    options::OPT_fno_application_extension, false))
     CmdArgs.push_back("-fapplication-extension");
 
+  if (const Arg *A = Args.getLastArg(
+          options::OPT_fapplication_availability_floor_EQ)) {
+    VersionTuple Floor;
+    if (Floor.tryParse(A->getValue()))
+      D.Diag(diag::err_drv_invalid_value)
+          << A->getAsString(Args) << A->getValue();
+    else
+      A->render(Args, CmdArgs);
+    A->claim();
+  }
+
   // Handle GCC-style exception args.
   bool EH = false;
   if (!C.getDriver().IsCLMode())

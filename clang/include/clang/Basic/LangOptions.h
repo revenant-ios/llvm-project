@@ -587,6 +587,11 @@ public:
 
   CoreFoundationABI CFRuntime = CoreFoundationABI::Unspecified;
 
+  /// The oldest version the application runs on, when it is newer than the
+  /// deployment target. Declarations outside system headers are checked for
+  /// availability against it. Empty when not set.
+  VersionTuple ApplicationAvailabilityFloor;
+
   std::string ObjCConstantStringClass;
 
   /// The name of the handler function to be called when -ftrapv is

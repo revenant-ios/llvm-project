@@ -1,0 +1,5 @@
+___atomic_load
+___atomic_store
+___atomic_exchange
+___atomic_compare_exchange
+___atomic_is_lock_free

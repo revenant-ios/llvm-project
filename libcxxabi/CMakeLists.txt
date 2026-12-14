@@ -83,6 +83,12 @@ option(LIBCXXABI_ENABLE_EMULATED_TLS
    must bind to this one copy: a copy in each image hands out indices from its
    own counter, and two images then read each other's variables." OFF)
 
+option(LIBCXXABI_ENABLE_ATOMIC_LIBCALLS
+  "Build compiler-rt's __atomic_* library calls into the shared library on Apple
+   platforms, for code compiled for a release whose libSystem does not have them
+   (iOS before 7.0). Every image in a process must bind to this one copy, so that
+   the locks guarding a memory location are the same whichever image touches it." OFF)
+
 option(LIBCXXABI_ENABLE_NEW_DELETE_DEFINITIONS
   "Build libc++abi with definitions for operator new/delete. These are normally
    defined in libc++abi, but it is also possible to define them in libc++, in

@@ -7610,12 +7610,6 @@ def target_abi : Separate<["-"], "target-abi">,
   MarshallingInfoString<TargetOpts<"ABI">>;
 def target_sdk_version_EQ : Joined<["-"], "target-sdk-version=">,
   HelpText<"The version of target SDK used for compilation">;
-def mavailability_target_version_EQ
-    : Joined<["-"], "mavailability-target-version=">,
-      Visibility<[ClangOption, CC1Option]>,
-      HelpText<"The OS version that availability checks and the OS version "
-               "macros use instead of the deployment target; code generation "
-               "keeps the deployment target">;
 def darwin_target_variant_sdk_version_EQ : Joined<["-"],
   "darwin-target-variant-sdk-version=">,
   HelpText<"The version of darwin target variant SDK used for compilation">;
@@ -7628,6 +7622,12 @@ def darwin_target_variant_triple : Separate<["-"], "darwin-target-variant-triple
   HelpText<"Specify the darwin target variant triple">,
   MarshallingInfoString<TargetOpts<"DarwinTargetVariantTriple">>,
   Normalizer<"normalizeTriple">;
+
+def mavailability_target_version_EQ
+    : Joined<["-"], "mavailability-target-version=">,
+      HelpText<"The OS version that availability checks and the OS version "
+               "macros use instead of the deployment target; code generation "
+               "keeps the deployment target">;
 
 } // let Visibility = [ClangOption, CC1Option, CC1AsOption]
 

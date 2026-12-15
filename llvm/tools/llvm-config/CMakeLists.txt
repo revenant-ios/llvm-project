@@ -55,8 +55,8 @@ string(REGEX MATCH "-stdlib=[^ ]+" LLVM_CXX_STDLIB_FLAG ${CMAKE_CXX_FLAGS})
 string(REGEX MATCH "-std=[^ ]+" LLVM_C_STD_FLAG ${CMAKE_C_FLAGS})
 
 # Use configure_file to create BuildVariables.inc.
-set(LLVM_SRC_ROOT ${LLVM_MAIN_SRC_DIR})
-set(LLVM_OBJ_ROOT ${LLVM_BINARY_DIR})
+file(RELATIVE_PATH LLVM_SRC_ROOT ${LLVM_TOOLS_BINARY_DIR} ${LLVM_MAIN_SRC_DIR})
+file(RELATIVE_PATH LLVM_OBJ_ROOT ${LLVM_TOOLS_BINARY_DIR} ${LLVM_BINARY_DIR})
 set(LLVM_CPPFLAGS "${LLVM_DEFINITIONS}")
 set(LLVM_CFLAGS "${LLVM_C_STD_FLAG} ${LLVM_DEFINITIONS}")
 # The language standard potentially affects the ABI/API of LLVM, so we want

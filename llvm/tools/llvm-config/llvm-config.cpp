@@ -307,15 +307,27 @@ int main(int argc, char **argv) {
 
   // Check to see if we are inside a development tree by comparing to possible
   // locations (prefix style or CMake style).
-  if (sys::fs::equivalent(CurrentExecPrefix, LLVM_OBJ_ROOT)) {
+  SmallString<256> ExeDir(sys::path::parent_path(CurrentPath));
+  auto ResolveFromExeDir = [&ExeDir](StringRef Relative) {
+    SmallString<256> Path(ExeDir);
+    sys::path::append(Path, Relative);
+    sys::path::remove_dots(Path, /*remove_dot_dot=*/true);
+    return std::string(Path);
+  };
+  std::string ObjRoot = ResolveFromExeDir(LLVM_OBJ_ROOT);
+  std::string SrcRoot = ResolveFromExeDir(LLVM_SRC_ROOT);
+  bool HasBuildCache = sys::fs::exists(ObjRoot + "/CMakeCache.txt");
+
+  if (HasBuildCache && sys::fs::equivalent(CurrentExecPrefix, ObjRoot)) {
     IsInDevelopmentTree = true;
     DevelopmentTreeLayout = CMakeStyle;
-    ActiveObjRoot = LLVM_OBJ_ROOT;
-  } else if (sys::fs::equivalent(sys::path::parent_path(CurrentExecPrefix),
-                                 LLVM_OBJ_ROOT)) {
+    ActiveObjRoot = ObjRoot;
+  } else if (HasBuildCache &&
+             sys::fs::equivalent(sys::path::parent_path(CurrentExecPrefix),
+                                 ObjRoot)) {
     IsInDevelopmentTree = true;
     DevelopmentTreeLayout = CMakeBuildModeStyle;
-    ActiveObjRoot = LLVM_OBJ_ROOT;
+    ActiveObjRoot = ObjRoot;
   } else {
     IsInDevelopmentTree = false;
     DevelopmentTreeLayout = CMakeStyle; // Initialized to avoid warnings.
@@ -327,7 +339,7 @@ int main(int argc, char **argv) {
               ActiveCMakeDir;
   std::string ActiveIncludeOption;
   if (IsInDevelopmentTree) {
-    ActiveIncludeDir = std::string(LLVM_SRC_ROOT) + "/include";
+    ActiveIncludeDir = SrcRoot + "/include";
     ActivePrefix = CurrentExecPrefix;
 
     // CMake organizes the products differently than a normal prefix style

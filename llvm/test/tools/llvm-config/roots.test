@@ -1,0 +1,17 @@
+# In a build tree, the source and object roots are found from the tool's own location.
+RUN: llvm-config --includedir 2>&1 | FileCheck --check-prefix=CHECK-BUILD-INCLUDE %s
+CHECK-BUILD-INCLUDE: {{.*}}{{/|\\}}include
+CHECK-BUILD-INCLUDE-NOT: error:
+
+RUN: llvm-config --cppflags 2>&1 | FileCheck --check-prefix=CHECK-BUILD-CPPFLAGS %s
+CHECK-BUILD-CPPFLAGS: -I{{.*}}{{/|\\}}include
+
+# A copy without a CMakeCache.txt beside it is an installation and reports its own prefix.
+RUN: rm -rf %t && mkdir -p %t/install/bin %t/install/lib
+RUN: cp %llvm_tools_dir/llvm-config %t/install/bin/llvm-config
+RUN: %t/install/bin/llvm-config --prefix 2>&1 | FileCheck --check-prefix=CHECK-INSTALL-PREFIX -DPREFIX=%t/install %s
+CHECK-INSTALL-PREFIX: [[PREFIX]]
+RUN: %t/install/bin/llvm-config --obj-root 2>&1 | FileCheck --check-prefix=CHECK-INSTALL-OBJROOT -DPREFIX=%t/install %s
+CHECK-INSTALL-OBJROOT: [[PREFIX]]
+RUN: %t/install/bin/llvm-config --includedir 2>&1 | FileCheck --check-prefix=CHECK-INSTALL-INCLUDE -DPREFIX=%t/install %s
+CHECK-INSTALL-INCLUDE: [[PREFIX]]{{/|\\}}include

@@ -355,10 +355,12 @@ void SjLjEHPrepareImpl::lowerAcrossUnwindEdges(Function &F,
     BasicBlock *UnwindBlock = Invoke->getUnwindDest();
     LandingPadInst *LPI = UnwindBlock->getLandingPadInst();
 
-    // Place PHIs into a set to avoid invalidating the iterator.
-    SmallPtrSet<PHINode *, 8> PHIsToDemote;
+    // Place PHIs into a vector to avoid invalidating the iterator. The vector
+    // keeps them in block order, so the stack slots and the code do not depend
+    // on the addresses of the PHI nodes.
+    SmallVector<PHINode *, 8> PHIsToDemote;
     for (BasicBlock::iterator PN = UnwindBlock->begin(); isa<PHINode>(PN); ++PN)
-      PHIsToDemote.insert(cast<PHINode>(PN));
+      PHIsToDemote.push_back(cast<PHINode>(PN));
     if (PHIsToDemote.empty())
       continue;
 

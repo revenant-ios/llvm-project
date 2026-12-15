@@ -7646,6 +7646,8 @@ void Clang::ConstructJob(Compilation &C, const JobAction &Job,
                    options::OPT_fno_application_extension, false))
     CmdArgs.push_back("-fapplication-extension");
 
+  Args.AddLastArg(CmdArgs, options::OPT_mavailability_target_version_EQ);
+
   // Handle GCC-style exception args.
   bool EH = false;
   if (!C.getDriver().IsCLMode())
